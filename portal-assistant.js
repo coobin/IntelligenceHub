@@ -94,7 +94,22 @@ async function connectCenter(req, user) {
   const origin = new URL(url).origin;
   const cookieName = process.env.PORTAL_SSO_COOKIE || "authelia_session";
   const cookie = (req.headers.cookie || "").split(";").map(value => value.trim()).find(value => value.startsWith(`${cookieName}=`));
-  if (!cookie) throw failure(401, "员工工具需要有效的公司登录会话。");
+  if (!cookie) {
+    // Diagnostics only: cookie names (never values) and where the request came from.
+    const cookieNames = (req.headers.cookie || "").split(";").map(value => value.trim().split("=")[0]).filter(Boolean);
+    const providerUser = String(req.headers["remote-user"] || "");
+    console.warn("[portal] missing SSO cookie", JSON.stringify({
+      user,
+      origin: req.headers.origin || "",
+      host: req.headers.host || "",
+      remoteUserKind: /^[0-9a-f]{24}$/i.test(providerUser) ? "cloud-home" : providerUser ? "account" : "none",
+      cookieNames,
+      hasAuthorization: Boolean(req.headers.authorization || req.headers["proxy-authorization"]),
+      forwardedFor: req.headers["x-forwarded-for"] || "",
+      userAgent: clip(req.headers["user-agent"], 160),
+    }));
+    throw failure(401, "员工工具需要有效的公司登录会话。");
+  }
   let version = "2025-06-18";
   const rpc = async (method, params, notification = false) => {
     const response = await fetch(url, {
