@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>后台管理 | Intelligence Hub</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20261217_01" />
     <style>
       :root {
         --admin-bg: #f8fafc;
@@ -230,6 +230,19 @@
         width: 100%;
         max-width: 600px;
       }
+
+      #itemModal .modal-content { max-height: 94dvh; overflow-y: auto; }
+      #itemForm .form-group { margin: 0; min-width: 0; }
+      #groupLinks { display: grid; gap: 10px; margin: 8px 0; }
+      .group-link-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+        align-items: center;
+        gap: 6px;
+      }
+      .group-link-row input[type=url] { grid-column: 1 / -1; }
+      .group-link-row .btn { padding: 8px; }
+      .group-link-row .btn:disabled { opacity: .4; cursor: default; }
 
       .stats-grid {
         display: grid;
@@ -952,17 +965,24 @@
             <input type="text" id="itemDesc" />
           </div>
           <div class="form-group">
-            <label>URL</label>
-            <input type="text" id="itemUrl" required />
-          </div>
-          <div class="form-group">
             <label>类型</label>
             <select id="itemType" style="width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;">
               <option value="h5">H5</option>
               <option value="client">客户端</option>
               <option value="tool">工具</option>
               <option value="website">网址</option>
+              <option value="group">多入口应用</option>
             </select>
+          </div>
+          <div class="form-group" id="singleUrlField">
+            <label for="itemUrl">URL</label>
+            <input type="text" id="itemUrl" required />
+          </div>
+          <div class="form-group" id="groupLinksField" hidden>
+            <strong>子入口</strong>
+            <small>名称用于固定和点击统计，请使用不同的名称。</small>
+            <div id="groupLinks"></div>
+            <button type="button" class="btn btn-ghost" id="addGroupLink">+ 添加入口</button>
           </div>
           <div class="form-group">
             <label>标签 (逗号分隔)</label>
@@ -1018,6 +1038,6 @@
     </div>
 
     <script defer src="https://unpkg.com/lucide@1.79.0/dist/umd/lucide.min.js" integrity="sha384-BqRrWtT4teonPDtZKRNshL/rppOoqxeAHLfUcL1tSbU0Slok4OE/xVxwdLb9R2ls" crossorigin="anonymous"></script>
-    <script defer src="admin.js?v=20261125_01"></script>
+    <script defer src="admin.js?v=20261217_01"></script>
   </body>
 </html>

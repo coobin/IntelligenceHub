@@ -152,10 +152,25 @@ function saveDensityPref() {
   } catch {}
 }
 
+// Directory counts use the parent. Search, pins and usage refer to each destination.
+function entryItems(item) {
+  if (item.type !== "group") return [item];
+  if (!Array.isArray(item.links)) return [];
+  return item.links.filter((link) => typeof link?.name === "string" && link.name.trim()
+    && safeHttpUrl(link.url) !== "#").map((link) => ({
+    name: link.name.trim(),
+    url: safeHttpUrl(link.url),
+    type: "website",
+    icon: item.icon,
+    description: item.name,
+    tags: [...(item.tags || []), item.name, item.description || ""]
+  }));
+}
+
 function flattenCatalogItems() {
   const flattened = [];
   state.catalog.forEach((section, sectionIndex) => {
-    (section.items || []).forEach((item) => {
+    (section.items || []).flatMap(entryItems).forEach((item) => {
       flattened.push({
         item,
         sectionId: section.id,
@@ -876,7 +891,7 @@ function renderCatalog() {
   if (state.activeSection === "pinned") {
     const pinnedEntries = getValidPinnedEntries();
     if (pinnedEntries.length === 0) {
-      catalogArea.innerHTML = `<div class="empty-state">还没有固定的入口。将鼠标移到任意卡片右上角，点击图钉图标即可加入「我的固定」。</div>`;
+      catalogArea.innerHTML = `<div class="empty-state">还没有固定的入口。点击卡片或入口旁的图钉即可加入「我的固定」。</div>`;
       return;
     }
     catalogArea.innerHTML = `
@@ -929,6 +944,30 @@ function renderCatalog() {
 }
 
 
+function renderGroupCard(item, toneClass, iconHtml) {
+  const links = entryItems(item).map((entry) => {
+    const name = escapeAttribute(entry.name);
+    const pinned = state.pinnedNames.includes(entry.name);
+    const label = pinned ? "取消固定" : "固定到我的常用";
+    return `
+      <div class="group-choice">
+        <a href="${escapeAttribute(entry.url)}" target="_blank" rel="noopener noreferrer" data-track-name="${name}">
+          ${escapeHtml(entry.name)}<span aria-hidden="true">↗</span>
+        </a>
+        <button type="button" class="group-pin" data-pin-name="${name}" aria-pressed="${pinned}"
+          title="${label}" aria-label="${label} ${name}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-3 1-4 4-1 5-9-9 5-1 4-4zM8.5 15.5 3 21"/></svg>
+        </button>
+      </div>`;
+  }).join("");
+  return `
+    <article class="hub-resource-card group-card ${escapeAttribute(toneClass)}">
+      <div class="card-icon">${iconHtml}</div>
+      <h3>${escapeHtml(item.name)}</h3>
+      <div class="group-choices">${links || "暂无可用入口"}</div>
+    </article>`;
+}
+
 function renderCard(item, toneClass = "tone-0") {
   const isExternal = ["h5", "website", "tool"].includes(item.type);
   const target = isExternal ? 'target="_blank" rel="noopener noreferrer"' : "";
@@ -940,6 +979,7 @@ function renderCard(item, toneClass = "tone-0") {
   const iconHtml = isImageIcon 
     ? `<img src="${escapeAttribute(safeUrl(iconName))}" alt="" style="width: 24px; height: 24px; object-fit: contain;">`
     : `<i data-lucide="${escapeAttribute(iconName)}"></i>`;
+  if (item.type === "group") return renderGroupCard(item, toneClass, iconHtml);
   const itemName = escapeHtml(item.name);
   const itemDescription = escapeHtml(item.description);
   const actionsHtml = renderActions(item);

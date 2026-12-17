@@ -320,12 +320,17 @@ function drawRecentVisitors() {
   `;
 }
 
+function destinations(item) {
+  if (item.type !== "group") return [item];
+  return Array.isArray(item.links) ? item.links.filter(Boolean) : [];
+}
+
 function getCatalogEntries() {
   return catalog.sections.flatMap((section) => (
-    (section.items || []).map((item) => ({
+    (section.items || []).flatMap(destinations).map((item) => ({
       name: item.name || "未命名入口",
       section: section.title || section.id || "未分类",
-      type: item.type || "-",
+      type: item.type || "website",
       clicks: 0
     }))
   ));
@@ -499,7 +504,8 @@ function renderAdmin() {
             <div class="item-name"><span class="item-icon" aria-hidden="true">${renderItemIcon(item)}</span><span>${escapeHtml(item.name)}</span></div>
             <div style="font-size:13px; color:#64748b;">
               <div>${escapeHtml(item.description || "-")}</div>
-              <div style="color:#94a3b8; font-family:monospace; font-size:11px;">${escapeHtml(item.url)}</div>
+              <div style="color:#94a3b8; font-family:monospace; font-size:11px;">${destinations(item).map((link) =>
+                `${item.type === "group" ? escapeHtml(link.name) + " · " : ""}${escapeHtml(link.url)}`).join("<br>")}</div>
             </div>
             <div style="font-size:12px;">${escapeHtml(item.status || "-")}</div>
             <div style="display:flex; gap:4px;">
@@ -661,9 +667,78 @@ document.getElementById("sectionsList").addEventListener("click", (event) => {
 });
 
 // --- Item 操作 ---
+const groupLinks = document.getElementById("groupLinks");
+const itemType = document.getElementById("itemType");
+const itemUrl = document.getElementById("itemUrl");
+
+function addGroupLink(link = {}) {
+  const row = document.createElement("div");
+  row.className = "group-link-row";
+  row.innerHTML = `
+    <input type="text" required placeholder="入口名称" aria-label="入口名称" value="${escapeAttribute(link.name)}">
+    <button type="button" class="btn btn-ghost" data-move="up" aria-label="上移">↑</button>
+    <button type="button" class="btn btn-ghost" data-move="down" aria-label="下移">↓</button>
+    <button type="button" class="btn btn-danger" data-move="remove">删除</button>
+    <input type="url" required pattern="https?://.+" placeholder="https://…" title="请输入完整的 HTTP 或 HTTPS 地址" aria-label="入口网址" value="${escapeAttribute(link.url)}">`;
+  groupLinks.append(row);
+}
+
+function syncGroupEditor() {
+  const grouped = itemType.value === "group";
+  document.getElementById("singleUrlField").hidden = grouped;
+  document.getElementById("groupLinksField").hidden = !grouped;
+  itemUrl.disabled = grouped;
+  if (grouped && !groupLinks.childElementCount) {
+    addGroupLink();
+    addGroupLink();
+  }
+  for (const row of groupLinks.children) {
+    row.querySelectorAll("input").forEach(input => { input.disabled = !grouped; });
+    row.querySelector('[data-move="up"]').disabled = !row.previousElementSibling;
+    row.querySelector('[data-move="down"]').disabled = !row.nextElementSibling;
+    row.querySelector('[data-move="remove"]').disabled = groupLinks.childElementCount <= 2;
+  }
+}
+
+itemType.addEventListener("change", syncGroupEditor);
+document.getElementById("addGroupLink").addEventListener("click", () => {
+  addGroupLink();
+  syncGroupEditor();
+  groupLinks.lastElementChild.querySelector("input").focus();
+});
+groupLinks.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-move]");
+  if (!button) return;
+  const row = button.closest(".group-link-row");
+  if (button.dataset.move === "up") row.previousElementSibling.before(row);
+  if (button.dataset.move === "down") row.nextElementSibling.after(row);
+  if (button.dataset.move === "remove") row.remove();
+  syncGroupEditor();
+});
+
+function readGroupLinks(existingItem) {
+  const names = new Set(catalog.sections.flatMap(section => section.items)
+    .filter(item => item !== existingItem).flatMap(destinations).map(link => link.name));
+  const links = [];
+  for (const row of groupLinks.children) {
+    const [nameField, urlField] = row.querySelectorAll("input");
+    const name = nameField.value.trim();
+    if (!name || names.has(name)) {
+      alert("子入口名称不能为空，也不能与其他入口重名。");
+      nameField.focus();
+      return null;
+    }
+    names.add(name);
+    links.push({ name, url: urlField.value.trim() });
+  }
+  return links;
+}
+
 function addItem(sectionId) {
   document.getElementById("modalTitle").innerText = "添加项目";
   document.getElementById("itemForm").reset();
+  groupLinks.replaceChildren();
+  syncGroupEditor();
   document.getElementById("editSectionId").value = sectionId;
   document.getElementById("editItemIndex").value = "";
   document.getElementById("itemModal").style.display = "grid";
@@ -679,7 +754,10 @@ function editItem(sectionId, index) {
   document.getElementById("itemName").value = item.name;
   document.getElementById("itemDesc").value = item.description || "";
   document.getElementById("itemUrl").value = item.url;
-  document.getElementById("itemType").value = item.type;
+  itemType.value = item.type;
+  groupLinks.replaceChildren();
+  if (item.type === "group") destinations(item).forEach(addGroupLink);
+  syncGroupEditor();
   document.getElementById("itemTags").value = (item.tags || []).join(", ");
   document.getElementById("itemStatus").value = item.status || "";
   document.getElementById("itemIcon").value = item.icon || "";
@@ -705,13 +783,20 @@ document.getElementById("itemForm").addEventListener("submit", (e) => {
     ...existingItem,
     name: document.getElementById("itemName").value,
     description: document.getElementById("itemDesc").value,
-    url: document.getElementById("itemUrl").value,
-    type: document.getElementById("itemType").value,
+    url: itemType.value === "group" ? "" : itemUrl.value,
+    type: itemType.value,
     tags: document.getElementById("itemTags").value.split(",").map(t => t.trim()).filter(t => t),
     status: document.getElementById("itemStatus").value,
     icon: document.getElementById("itemIcon").value
   };
   
+  if (item.type === "group") {
+    item.links = readGroupLinks(existingItem);
+    if (!item.links) return;
+  } else if (existingItem.type === "group") {
+    delete item.links;
+  }
+
   if (index === "") {
     section.items.push(item);
   } else {

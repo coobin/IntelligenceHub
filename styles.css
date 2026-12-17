@@ -1128,6 +1128,97 @@ p {
   background: rgba(245, 158, 11, 0.12);
 }
 
+/* A group occupies two grid tracks, but only its individual destinations are links. */
+.hub-resource-card.group-card {
+  container-type: inline-size;
+  grid-column: span 2;
+  flex-wrap: wrap;
+  gap: 10px;
+  cursor: default;
+}
+.group-card:hover {
+  transform: none;
+  border-color: var(--line);
+  box-shadow: 0 2px 8px rgba(18, 32, 51, 0.035);
+}
+.group-card:hover .card-icon {
+  transform: none;
+  background: var(--card-tint);
+  color: var(--card-accent);
+}
+.group-card h3 { white-space: normal; overflow-wrap: anywhere; }
+.group-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
+}
+.group-choice {
+  display: flex;
+  flex: auto;
+  align-items: stretch;
+  background: #eff5ff;
+  border: 1px solid #c9dcff;
+  border-radius: 7px;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.group-choice a, .group-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.group-choice a {
+  flex: 1;
+  text-decoration: none;
+  padding: 0 7px 0 10px;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.group-pin {
+  width: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid #d6e4ff;
+  border-radius: 0 6px 6px 0;
+  color: #5672a2;
+}
+.group-pin svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.group-pin[aria-pressed="true"] { color: #b45309; background: #fff3db; }
+.group-pin[aria-pressed="true"] svg { fill: currentColor; }
+.group-choice :is(a, button):hover { background: #dbeafe; color: var(--accent-strong); }
+.group-choice :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 860px) {
+  .catalog-area .item-grid:has(.group-card) { grid-template-columns: minmax(0, 1fr); }
+  .hub-resource-card.group-card { grid-column: span 1; }
+  .group-choices { width: 100%; }
+  .group-choice a, .group-pin { min-height: 44px; }
+  .group-pin { width: 36px; }
+}
+@container (max-width: 472px) {
+  .group-choice { font-size: 12px; }
+  .group-choice a { padding-inline: 6px; gap: 2px; }
+  .group-choice a span { display: none; }
+}
+@container (max-width: 288px) {
+  .group-choices { flex-direction: column; }
+}
+
 .card-actions {
   display: inline-flex;
   align-items: center;

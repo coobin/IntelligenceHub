@@ -40,6 +40,16 @@
           "tags": ["HR", "薪酬"],
           "status": "内部系统",
           "icon": "book-user"
+        },
+        {
+          "name": "预算填报示例",
+          "type": "group",
+          "url": "",
+          "icon": "assets/icons/budget.svg",
+          "links": [
+            { "name": "部门预算", "url": "https://finance.example.com/departments" },
+            { "name": "项目预算", "url": "https://finance.example.com/projects" }
+          ]
         }
       ]
     },
