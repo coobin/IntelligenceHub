@@ -1,4 +1,4 @@
-const CACHE_NAME = "intelligence-hub-v106";
+const CACHE_NAME = "intelligence-hub-v107";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -33,6 +33,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin === self.location.origin && (
     url.pathname.startsWith("/api/") ||
+    /^\/(login|logout)(\/|$)/.test(url.pathname) ||
     /^\/new\/?$/.test(url.pathname) ||
     url.pathname === "/admin" ||
     url.pathname === "/admin.js" ||
@@ -45,7 +46,8 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     fetch(event.request).then((response) => {
-      if (response.ok && url.origin === self.location.origin) {
+      if (response.ok && !response.redirected && url.origin === self.location.origin &&
+          !/\bno-store\b/i.test(response.headers.get("cache-control") || "")) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
       }
